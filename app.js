@@ -20,7 +20,7 @@
     try {
       const ctx = getAudioContext();
       if (!ctx) return;
-      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
       const freq = scale[stepIndex % scale.length];
       const now = ctx.currentTime;
 
@@ -52,33 +52,44 @@
         osc.frequency.setValueAtTime(freq, start);
         gain.gain.setValueAtTime(0.001, start);
         gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.52);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + 0.52);
+        osc.stop(start + 0.55);
       });
     } catch (_err) {}
   }
 
-  function launchConfetti() {
+  function launchConfetti(burstCount = 110, extraSideBursts = false) {
     const canvas = document.getElementById("confetti-canvas");
     const ctx = canvas.getContext("2d");
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
     const colors = ["#c84b5c", "#a35638", "#c9973e", "#f4d58d", "#ffffff"];
-    const pieces = Array.from({ length: 110 }, () => ({
-      x: canvas.width / 2 + (Math.random() - 0.5) * 140,
-      y: canvas.height * 0.45,
-      vx: (Math.random() - 0.5) * 13,
-      vy: -(Math.random() * 10 + 4),
+    const makePiece = (originX, originY, spreadX) => ({
+      x: originX + (Math.random() - 0.5) * 90,
+      y: originY,
+      vx: (Math.random() - 0.5) * spreadX,
+      vy: -(Math.random() * 11 + 5),
       size: Math.random() * 7 + 4,
       color: colors[Math.floor(Math.random() * colors.length)],
       rotation: Math.random() * Math.PI * 2,
       vRot: (Math.random() - 0.5) * 0.25,
       alpha: 1
-    }));
+    });
+
+    const pieces = Array.from({ length: burstCount }, () =>
+      makePiece(canvas.width / 2, canvas.height * 0.45, 14)
+    );
+
+    if (extraSideBursts) {
+      for (let i = 0; i < 45; i += 1) {
+        pieces.push(makePiece(canvas.width * 0.2, canvas.height * 0.65, 11));
+        pieces.push(makePiece(canvas.width * 0.8, canvas.height * 0.65, 11));
+      }
+    }
 
     let frame = 0;
     function tick() {
@@ -89,10 +100,10 @@
       pieces.forEach((p) => {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.26;
+        p.vy += 0.25;
         p.vx *= 0.985;
         p.rotation += p.vRot;
-        if (frame > 55) p.alpha = Math.max(0, p.alpha - 0.02);
+        if (frame > 65) p.alpha = Math.max(0, p.alpha - 0.018);
         if (p.alpha > 0 && p.y < canvas.height + 30) {
           alive = true;
           ctx.save();
@@ -153,11 +164,12 @@
     }
 
     const p = config.proposal || {};
-    document.getElementById("proposal-eyebrow").textContent = p.eyebrow || "Tengo algo que preguntarte";
-    document.getElementById("proposal-message").textContent = p.message || "";
-    document.getElementById("proposal-question").textContent = p.question || "¿Quieres ser mi novia?";
+    document.getElementById("proposal-eyebrow").textContent = p.eyebrow || "Tengo algo que preguntarte...";
+    document.getElementById("proposal-question").textContent = p.question || "¿Quieres ser mi novi@?";
     document.getElementById("btn-yes").textContent = p.yesLabel || "Sí, quiero";
     document.getElementById("btn-no").textContent = p.noLabel || "No";
+    document.getElementById("proposal-after-note").textContent =
+      p.afterNote || "Luego de responder tendrás una gran sorpresa";
 
     const k = config.prank || {};
     document.getElementById("prank-badge").textContent = k.badge || "28 de Diciembre";
@@ -167,7 +179,7 @@
   }
 
   function initFlow() {
-    const TOTAL_HEARTS = 6;
+    const TOTAL_HEARTS = 7;
     const heartsScreen = document.getElementById("hearts-screen");
     const nameScreen = document.getElementById("name-screen");
     const proposalScreen = document.getElementById("proposal-screen");
@@ -175,19 +187,26 @@
     const heartsRow = document.getElementById("hearts-row");
     const promptEl = document.getElementById("heart-prompt");
     const mainHeartBtn = document.getElementById("main-heart-btn");
+
     const nameInput = document.getElementById("visitor-name-input");
     const nameError = document.getElementById("name-error");
     const nameContinueBtn = document.getElementById("name-continue-btn");
+
+    const proposalSuspense = document.getElementById("proposal-suspense");
+    const proposalStepText = document.getElementById("proposal-step-text");
+    const proposalNextBtn = document.getElementById("proposal-next-btn");
+    const proposalFinal = document.getElementById("proposal-final");
     const proposalQuestionEl = document.getElementById("proposal-question");
     const btnYes = document.getElementById("btn-yes");
     const btnNo = document.getElementById("btn-no");
+    const noConfirmMsg = document.getElementById("no-confirm-msg");
 
     let visitorName = (config.recipientName || "").trim();
-
     const prompts = config.heartPrompts || [
       "Toca el corazón",
       "Cada latido cuenta...",
       "Algo bonito está pasando",
+      "Sigue tocando...",
       "Un poquito más...",
       "Ya casi está listo",
       "Falta solo un toque",
@@ -225,7 +244,7 @@
 
       mainHeartBtn.disabled = true;
       playCelebrationSound();
-      launchConfetti();
+      launchConfetti(100, false);
       heartsScreen.classList.add("fade-out");
 
       setTimeout(() => {
@@ -235,6 +254,18 @@
         setTimeout(() => nameInput?.focus(), 200);
       }, 480);
     });
+
+    // Pasos de suspenso en la propuesta
+    const steps = config.proposal?.steps || [
+      { text: "Llevamos tiempo compartiendo momentos increíbles...", btn: "Sigue..." }
+    ];
+    let stepIndex = 0;
+
+    function renderProposalStep() {
+      const current = steps[stepIndex];
+      proposalStepText.textContent = current.text;
+      proposalNextBtn.textContent = current.btn;
+    }
 
     function submitName() {
       const typed = (nameInput.value || "").trim();
@@ -247,8 +278,9 @@
       nameError.textContent = "";
       nameContinueBtn.disabled = true;
 
-      const baseQ = config.proposal?.question || "¿Quieres ser mi novia?";
+      const baseQ = config.proposal?.question || "¿Quieres ser mi novi@?";
       proposalQuestionEl.textContent = `${visitorName}, ${baseQ.charAt(0).toLowerCase()}${baseQ.slice(1)}`;
+      renderProposalStep();
 
       nameScreen.classList.add("fade-out");
       setTimeout(() => {
@@ -263,24 +295,52 @@
       if (e.key === "Enter") submitName();
     });
 
-    function handleAnswer(answer) {
+    proposalNextBtn.addEventListener("click", () => {
+      playHeartSound(stepIndex + 2);
+      if (stepIndex < steps.length - 1) {
+        stepIndex += 1;
+        renderProposalStep();
+        return;
+      }
+      // Revelar la pregunta final y los botones Sí / No
+      proposalSuspense.classList.add("hidden");
+      proposalFinal.classList.remove("hidden");
+    });
+
+    let noConfirmed = false;
+
+    function finishWithAnswer(answer) {
       btnYes.disabled = true;
       btnNo.disabled = true;
 
       saveResponseSilently(answer, visitorName);
       playCelebrationSound();
-      launchConfetti();
+      launchConfetti(140, true);
       proposalScreen.classList.add("fade-out");
 
       setTimeout(() => {
         proposalScreen.classList.add("hidden");
         prankScreen.classList.remove("hidden");
         prankScreen.classList.add("fade-in");
+        // Segunda ráfaga festiva en la pantalla de Inocentes
+        setTimeout(() => launchConfetti(110, true), 350);
       }, 420);
     }
 
-    btnYes.addEventListener("click", () => handleAnswer("SI"));
-    btnNo.addEventListener("click", () => handleAnswer("NO"));
+    btnYes.addEventListener("click", () => finishWithAnswer("SI"));
+
+    btnNo.addEventListener("click", () => {
+      if (!noConfirmed) {
+        noConfirmed = true;
+        playHeartSound(1);
+        noConfirmMsg.textContent =
+          config.proposal?.noConfirmText ||
+          "¿Me vas a rechazar? Pero dale, todo bien... vuelve a hundir No para confirmar.";
+        noConfirmMsg.classList.remove("hidden");
+        return;
+      }
+      finishWithAnswer("NO");
+    });
   }
 
   hydrateText();

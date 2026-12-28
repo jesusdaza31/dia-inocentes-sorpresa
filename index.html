@@ -21,8 +21,8 @@
       <div class="center-stack">
         <h1 id="recipient-title" class="recipient-title hidden"></h1>
 
-        <!-- 6 corazoncitos animados -->
-        <div id="hearts-row" class="hearts-row" role="img" aria-label="6 corazones por llenar">
+        <!-- 7 corazoncitos animados -->
+        <div id="hearts-row" class="hearts-row" role="img" aria-label="7 corazones por llenar">
           <!-- Generados por app.js -->
         </div>
 
@@ -79,13 +79,29 @@
           </svg>
         </div>
 
-        <p id="proposal-eyebrow" class="eyebrow">Tengo algo que preguntarte</p>
-        <p id="proposal-message" class="proposal-message"></p>
-        <h2 id="proposal-question" class="proposal-question">¿Quieres ser mi novia?</h2>
+        <p id="proposal-eyebrow" class="eyebrow">Tengo algo que preguntarte...</p>
 
-        <div class="proposal-actions">
-          <button id="btn-yes" class="choice-btn choice-yes" type="button">Sí, quiero</button>
-          <button id="btn-no" class="choice-btn choice-no" type="button">No</button>
+        <!-- Pasos de suspenso antes de la pregunta -->
+        <div id="proposal-suspense" class="proposal-suspense">
+          <p id="proposal-step-text" class="proposal-message"></p>
+          <button id="proposal-next-btn" class="choice-btn choice-yes suspense-btn" type="button">
+            Sigue...
+          </button>
+        </div>
+
+        <!-- Pregunta final revelada tras el suspenso -->
+        <div id="proposal-final" class="proposal-final hidden">
+          <h2 id="proposal-question" class="proposal-question">¿Quieres ser mi novi@?</h2>
+
+          <div class="proposal-actions">
+            <button id="btn-yes" class="choice-btn choice-yes" type="button">Sí, quiero</button>
+            <button id="btn-no" class="choice-btn choice-no" type="button">No</button>
+          </div>
+
+          <p id="no-confirm-msg" class="no-confirm-msg hidden" aria-live="polite"></p>
+          <p id="proposal-after-note" class="proposal-after-note">
+            Luego de responder tendrás una gran sorpresa
+          </p>
         </div>
       </article>
     </section>

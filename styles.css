@@ -397,3 +397,48 @@ body {
   font-size: 1.05rem;
   color: var(--text-soft);
 }
+
+
+/* ==================== SUSPENSO Y CONFIRMACIÓN EN PROPUESTA ==================== */
+.proposal-suspense,
+.proposal-final {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.proposal-suspense .proposal-message {
+  min-height: 58px;
+  animation: fadeInUp 0.45s ease;
+}
+
+.suspense-btn {
+  min-width: 170px;
+}
+
+.proposal-final {
+  animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.no-confirm-msg {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff3f4;
+  border: 1px solid rgba(200, 75, 92, 0.25);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--rose);
+  line-height: 1.4;
+  animation: fadeInUp 0.3s ease;
+}
+
+.proposal-after-note {
+  margin: 4px 0 0;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-soft);
+}
